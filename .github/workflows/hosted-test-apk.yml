@@ -1,0 +1,131 @@
+name: Hosted test APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version name for the APK
+        required: true
+        default: 2.3.3-hosted-test
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-test-apk-${{ inputs.version_name }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Shanghai
+  FLUTTER_VERSION: 3.47.7
+  NODE_VERSION: 24.22.3
+  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  DSH_MAVEN_MIRRORS: "0"
+
+jobs:
+  apk:
+    name: Build an arm64 test APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out the fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /opt/ghc /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          df -h /
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          [ -n "$sdk" ] || { echo "ANDROID_HOME is empty"; exit 1; }
+          sm=$(command -v sdkmanager || true)
+          [ -n "$sm" ] || sm=$(ls "$sdk"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1 || true)
+          [ -x "$sm" ] || { echo "sdkmanager not found under $sdk"; exit 1; }
+          yes | "$sm" --sdk_root="$sdk" --licenses >/dev/null 2>&1 || true
+          "$sm" --sdk_root="$sdk" --install \
+            "platform-tools" "platforms;android-36" "build-tools;36.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          flutter doctor -v || true
+
+      - name: Trim unused Android SDK parts
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          [ -n "$sdk" ] || exit 0
+          sudo rm -rf "$sdk/emulator" "$sdk/system-images" 2>/dev/null || true
+          if [ -d "$sdk/ndk" ]; then
+            find "$sdk/ndk" -mindepth 1 -maxdepth 1 -type d ! -name '28.2.13676358' -exec sudo rm -rf {} + || true
+          fi
+          df -h /
+
+      - name: Restore runtime download cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-${{ runner.os }}-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-${{ runner.os }}-
+
+      - name: Fetch app dependencies
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+
+      - name: Use the official Gradle distribution
+        run: sed -i 's#https://mirrors.cloud.tencent.com/gradle/#https://services.gradle.org/distributions/#' app/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Build the arm64 APK
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: bash tooling/build-apk.sh -f arm64 --no-companion --build-name "$VERSION_NAME"
+
+      - name: Collect the APK
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          out=app/build/app/outputs/flutter-apk
+          ls -lh "$out"
+          cp "$out/app-arm64-release.apk" "$out/dsh-go-${VERSION_NAME}-arm64-test.apk"
+          (cd "$out" && sha256sum "dsh-go-${VERSION_NAME}-arm64-test.apk" > SHA256SUMS)
+          cat "$out/SHA256SUMS"
+          df -h /
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-go-${{ inputs.version_name }}-apk
+          path: |
+            app/build/app/outputs/flutter-apk/dsh-go-${{ inputs.version_name }}-arm64-test.apk
+            app/build/app/outputs/flutter-apk/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
