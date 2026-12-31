@@ -2,8 +2,12 @@ package io.github.ccch1mneyyy.dsh_app.meow
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
@@ -12,7 +16,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -33,7 +36,8 @@ object MeowPreviewOverlay {
     private val main = Handler(Looper.getMainLooper())
     private val running = AtomicBoolean(false)
     private var window: View? = null
-    private var picture: ImageView? = null
+    private var picture: View? = null
+    @Volatile private var latestFrame: Bitmap? = null
     private var manager: WindowManager? = null
     @Volatile private var socket: Socket? = null
 
@@ -78,9 +82,18 @@ object MeowPreviewOverlay {
         }
         bar.addView(heading, LinearLayout.LayoutParams(0, header, 1f))
         bar.addView(closeButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, header))
-        val view = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(Color.BLACK)
+        val view = object : View(context) {
+            private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            override fun onDraw(canvas: Canvas) {
+                canvas.drawColor(Color.BLACK)
+                val b = latestFrame ?: return
+                val scale = minOf(canvas.width / b.width.toFloat(), canvas.height / b.height.toFloat())
+                val w = b.width * scale
+                val h = b.height * scale
+                val left = (canvas.width - w) / 2f
+                val top = (canvas.height - h) / 2f
+                canvas.drawBitmap(b, null, Rect(left.toInt(), top.toInt(), (left + w).toInt(), (top + h).toInt()), paint)
+            }
         }
         box.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, header))
         box.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pictureHeight))
@@ -133,6 +146,7 @@ object MeowPreviewOverlay {
         val wm = manager
         window = null
         picture = null
+        latestFrame = null
         manager = null
         main.post { if (box != null && wm != null) runCatching { wm.removeViewImmediate(box) } }
     }
@@ -151,7 +165,12 @@ object MeowPreviewOverlay {
                         if (size <= 0 || size > pixels.size) break
                         input.readFully(pixels, 0, size)
                         val frame = BitmapFactory.decodeByteArray(pixels, 0, size)
-                        if (frame != null) main.post { if (running.get()) picture?.setImageBitmap(frame) }
+                        if (frame != null) main.post {
+                            if (running.get()) {
+                                latestFrame = frame
+                                picture?.invalidate()
+                            }
+                        }
                     }
                 }
             } catch (_: Throwable) {
