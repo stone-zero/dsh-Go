@@ -360,8 +360,9 @@ object PhoneToolCatalog {
 
     private fun runOpensUrl(steps: Any?): Boolean =
         (steps as? List<*>)?.any { step ->
-            val action = step as? Map<*, *>
-            action?.get("do") == "open" && action["url"] != null
+            (step as? Map<*, *>)?.let { action ->
+                action["do"] == "open" && action["url"] != null
+            } == true
         } == true
 
     /** Tools that act on a screen through a [PhoneDriver] (need accessibility or the background display). */
