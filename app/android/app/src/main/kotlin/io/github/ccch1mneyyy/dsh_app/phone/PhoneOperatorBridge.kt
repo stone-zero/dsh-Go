@@ -8,7 +8,8 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
 /** The engine's original MCP call drives the loop, without occupying a device execution lane between steps. */
-internal class PhoneOperatorBridge(private val clock: () -> Long, private val traceProcessId: String? = null) {
+internal class PhoneOperatorBridge(private val clock: () -> Long, private val traceProcessId: String? = null,
+                                   private val defaultScreen: Boolean = false) {
     interface Client {
         /** A null completion means the channel could not deliver a valid Dart tool result. */
         fun start(arguments: Map<String, Any?>, complete: (Any?) -> Unit)
@@ -356,7 +357,10 @@ internal class PhoneOperatorBridge(private val clock: () -> Long, private val tr
                 changed(task.snapshot())
                 // Even a cancelled first admission must enter run once to discharge its pending count.
                 synchronized(lock) { if (terminal == null) activeName = "screen" }
-                val background = record.core.lastObservedScreen() == PhoneScreen.BACKGROUND
+                val background = when (val observed = record.core.lastObservedScreenOrNull()) {
+                    null -> defaultScreen
+                    else -> observed == PhoneScreen.BACKGROUND
+                }
                 val initial = sessions.run(first, PhoneToolCatalog.SCREEN, mapOf("background" to background, "image" to false))
                 val owner: PhoneTasks.Owner?
                 synchronized(lock) {
@@ -445,7 +449,8 @@ internal class PhoneOperatorBridge(private val clock: () -> Long, private val tr
                                 activeName = step.action
                             }
                         }
-                        sessions.run(child, step.name, step.arguments, exactOpenPackage = step.exactOpenPackage)
+                        val arguments = if (defaultScreen) PhoneToolCatalog.withDefaultScreenArgs(step.name, step.arguments) else step.arguments
+                        sessions.run(child, step.name, arguments, exactOpenPackage = step.exactOpenPackage)
                     } catch (_: Exception) {
                         // A native failure can follow a dispatch. Resolve Dart's outstanding step once.
                         cancelAndReport(unavailable())

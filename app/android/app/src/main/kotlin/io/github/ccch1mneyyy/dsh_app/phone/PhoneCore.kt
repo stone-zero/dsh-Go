@@ -136,12 +136,15 @@ class PhoneCore(
     private val publishedFrames = mutableMapOf<PhoneScreen, SeenFrame>()
     @Volatile private var observedScreen: Pair<PhoneTasks.Owner, PhoneScreen>? = null
 
-    /** The current task's last returned screen; a task without an observation starts on MAIN. */
-    fun lastObservedScreen(): PhoneScreen {
-        val owner = tasks.activeOwner() ?: return PhoneScreen.MAIN
+    /** The current task's last returned screen, or null before its first observation. */
+    fun lastObservedScreenOrNull(): PhoneScreen? {
+        val owner = tasks.activeOwner() ?: return null
         return observedScreen?.takeIf { it.first.taskId == owner.taskId && it.first.lifecycle == owner.lifecycle }
-            ?.second ?: PhoneScreen.MAIN
+            ?.second
     }
+
+    /** The current task's last returned screen; a task without an observation starts on MAIN. */
+    fun lastObservedScreen(): PhoneScreen = lastObservedScreenOrNull() ?: PhoneScreen.MAIN
 
     /**
      * The task's last hard refusal (密码框, 系统设置, 不碰名单), for the `handoff` that usually
@@ -782,7 +785,7 @@ class PhoneCore(
         }
         if (name !in LITERAL_TOOLS && name != PhoneToolCatalog.KEY && name != PhoneToolCatalog.COLLECT) return null
         val sid = a.str("screen")
-        val which = if (name == PhoneToolCatalog.KEY && sid == null) PhoneScreen.MAIN
+        val which = if (name == PhoneToolCatalog.KEY && sid == null) PhoneScreen.BACKGROUND
             else PhoneScreen.ofScreenId(sid ?: return null) ?: return null
         val id = a.int("id")
         val action = when (name) {
@@ -2222,7 +2225,7 @@ class PhoneCore(
             PhoneToolCatalog.COLLECT, PhoneToolCatalog.KEY, FOCUS_TEXT -> {
                 val parameter = actionScreenParameter(name)
                 val id = a.str(parameter)
-                if (name == PhoneToolCatalog.KEY && id == null) Either.Right(listOf(PhoneScreen.MAIN))
+                if (name == PhoneToolCatalog.KEY && id == null) Either.Right(listOf(PhoneScreen.BACKGROUND))
                 else when (val route = routeScreenId(id, name)) {
                     is Either.Left -> route
                     is Either.Right -> Either.Right(listOf(route.value))
@@ -3038,7 +3041,7 @@ class PhoneCore(
         }
         val sid = a.str("screen")
         val which = if (sid == null) {
-            PhoneScreen.MAIN
+            PhoneScreen.BACKGROUND
         } else {
             when (val r = routeScreenId(sid)) {
                 is Either.Left -> return Out(r.value, error = true)

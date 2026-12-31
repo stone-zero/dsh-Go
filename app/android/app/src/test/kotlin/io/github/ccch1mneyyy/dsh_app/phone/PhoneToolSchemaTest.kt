@@ -76,6 +76,28 @@ class PhoneToolSchemaTest {
         assertTrue(PhoneGuest.AGENTS_SECTION_EN.contains("screenshots, OCR, list items and clipboard"))
     }
 
+    @Test fun agentScreenDefaultsUseBackgroundUnlessMainOrLink() {
+        val app = mapOf("app" to "example.app")
+        assertEquals(app + ("background" to true), PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.OPEN, app))
+        assertEquals(app + ("background" to false),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.OPEN, app + ("background" to false)))
+        val url = mapOf("url" to "https://example.com")
+        assertEquals(url, PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.OPEN, url))
+        assertEquals(mapOf("background" to true),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.SCREEN, emptyMap<String, Any?>()))
+        assertEquals(mapOf("background" to false, "image" to false),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.SCREEN, mapOf("background" to false, "image" to false)))
+        val steps = listOf<Any>()
+        assertEquals(mapOf("screen" to "background", "steps" to steps),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.RUN, mapOf("steps" to steps)))
+        assertEquals(mapOf("screen" to "main", "steps" to steps),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.RUN, mapOf("screen" to "main", "steps" to steps)))
+        val urlPlan = mapOf("steps" to listOf(mapOf("do" to "open", "url" to "https://example.com")))
+        assertEquals(urlPlan, PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.RUN, urlPlan))
+        assertEquals(mapOf("skill" to "demo"),
+            PhoneToolCatalog.withDefaultScreenArgs(PhoneToolCatalog.RUN, mapOf("skill" to "demo")))
+    }
+
     @Test fun sdkSchemaKeepsIntegerFieldsAndMovesBoundsIntoDescriptions() {
         val server = McpServer(PhoneToolCatalog.listJson(), { _, _, _ -> error("tools/list must not dispatch a tool") })
         val json = checkNotNull(server.handle(Json.write(mapOf("jsonrpc" to "2.0", "id" to 1, "method" to "tools/list"))))

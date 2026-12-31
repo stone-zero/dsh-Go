@@ -383,6 +383,7 @@ class PhoneTaskSessions(
     }
 
     internal fun nativeToolWork(call: McpServer.Dispatch.Call, exactPackage: Boolean = false, relay: Any? = null,
+                               defaultScreen: Boolean = false,
                                onEncoded: ((String, ToolOutput) -> Unit)? = null): PhoneCallWork {
         val admission = admitFrom(call.caller, companionDomain = null, relay = relay)
         if (onEncoded != null) admission.task?.takeIf { it.sessionId != null && it.runId != null }?.core?.debugProbeDiagnostics = true
@@ -391,7 +392,8 @@ class PhoneTaskSessions(
             invoke = {
                 var output: ToolOutput? = null
                 val line = call.runWithCommit(commit) { name, args, _ ->
-                    run(admission, name, args, exactPackage).also { if (onEncoded != null) output = it }
+                    val actual = if (defaultScreen) PhoneToolCatalog.withDefaultScreenArgs(name, args) else args
+                    run(admission, name, actual, exactPackage).also { if (onEncoded != null) output = it }
                 }
                 output?.let { onEncoded?.invoke(line, it) }
                 line

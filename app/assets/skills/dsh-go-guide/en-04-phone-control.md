@@ -124,13 +124,13 @@ The service receives the selected screen, task instructions and any enabled micr
 
 ## Floating bar
 
-When a task starts, a floating bar appears at the top center and a light band runs around the screen edge. The bar has three shapes, switches only when tapped by default, and closes when the turn ends:
+When a task starts on the main screen, a floating bar appears at the top center and a light band runs around the screen edge. Background-screen tasks (the default for phone control) use the background preview window described below. The bar has three shapes, switches only when tapped by default, and closes when the turn ends:
 
 - Capsule: shows the active app icon on the left, the current step and elapsed time in the center, and **Pause** (becomes **Continue** when paused; hold 1 second to stop) plus **Back to DSH Go** on the right. Drag to reposition, or drag off a side edge to shrink into a ball. During a multi-step plan on Android, action updates include the step number and total, such as `2/3`.
 - Card: tap the capsule text to expand the two latest assistant updates and actions in this turn, type a steer, or tap **Shrink to a ball** / **Stop**; tap the text again to fold.
 - Ball: tap the app icon on the capsule or **Shrink to a ball** in the card; fades and tucks half off-edge after 3 seconds idle. Tap to open, or hold 1 second to stop.
 - You can see progress in the island or a status bar chip on devices that support Android Live Updates or Xiaomi Focus notifications. Expand it for **Pause** and **Stop phone control**. Turn off **Show in the system island** if you prefer the steps card.
-- Background preview window: in Non-disruptive mode with **Live background preview** on, a small view-only side window replaces the bar (no edge glow). Tap the picture to switch between preset sizes, or pinch with two fingers to set a size the window will remember. Drag with one finger to change sides, or minimize to a ball (hold 1 second to stop). In the preview dialog on the Non-disruptive mode page, pinch to zoom and drag to inspect details. These gestures only move the local preview and never send taps or swipes to the background screen.
+- Background preview window: phone control runs on the background display by default. In Non-disruptive mode with **Live background preview** on, a small view-only side window replaces the bar (no edge glow). Tap the picture to switch between preset sizes, or pinch with two fingers to set a size the window will remember. Drag with one finger to change sides, or minimize to a ball (hold 1 second to stop). In the preview dialog on the Non-disruptive mode page, pinch to zoom and drag to inspect details. These gestures only move the local preview and never send taps or swipes to the background screen.
 
 When approval is needed, the capsule says "Waiting for you below" and the confirmation card appears at the bottom.
 
@@ -144,7 +144,7 @@ Expand **More settings** on the phone control page, then adjust it under **Float
 
 - **Idle opacity**: how far the ball fades after 3 seconds untouched, 30% to 100%, 70% by default. A touch brings it back; the capsule, the card and anything waiting for you stay solid.
 - **Screen edge glow**: on by default. Turn it off to remove the light. With **Only during actions** on, the light goes out while DSH thinks, pauses or waits for you.
-- **Action cursor** is off by default. Turn it on to see where AI taps, holds and swipes on the main screen. The cursor lets touches through and hides during screen captures.
+- **Action cursor** is off by default. Turn it on to see where AI taps, holds and swipes in main-screen tasks; default background-screen tasks do not show the cursor. The cursor lets touches through and hides during screen captures.
 - **Collapse when idle**: off by default, so the bar folds only when you tap it. Turned on, the card closes after a few untouched seconds and the capsule then shrinks to a ball, opening by itself when you need to approve something.
 - **Show in the system island** is on by default. If the floating bar still appears on vivo OriginOS or another system, tap **Check live activity settings** to review notification channels and permissions. The app checks again when you return. If there is no shortcut, open **Notifications** in the app and check **Live activity**. If the system offers a Live Updates permission page, you can set your preference before granting access. The floating bar stays in use until notifications are allowed and live activities are enabled and permitted. The system chooses how to display them.
 - **Back to DSH Go when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. On Android, automatic return keeps the call on screen even if it starts while the app is coming back. Tapping a notification still opens the chat. If the system blocks background windows, use the notification. See Confirmations and return below.
@@ -277,7 +277,7 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 
 **Non-disruptive mode**:
 
-“Background channel connected” means the connection is ready. It does not tell you which screen a task is using. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
+“Background channel connected” means the connection is ready. Phone control uses the background display by default: opening apps, reading the screen, keys and ordinary plans request the background display and show its preview window. To use the main display or see the action cursor, explicitly ask for the main screen, or pass `screen:main` / `background:false`; links can only open on the main display. If the background display status is unavailable, **Retry** only refreshes the status.
 
 Turn on **Live background preview** in **Non-disruptive mode**. On the Phone control page, tap the matching task number to preview its background display without switching tasks. The preview reports a nearly black frame, an oversized frame, or a capture failure separately. A black frame alone does not indicate a protected screen.
 

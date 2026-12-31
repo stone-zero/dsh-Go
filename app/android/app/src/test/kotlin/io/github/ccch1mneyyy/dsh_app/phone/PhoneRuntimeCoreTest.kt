@@ -1663,7 +1663,7 @@ class PhoneRuntimeCoreTest {
             f.main.digestActionScreens = true
             f.main.observe(false, false) // A private capture, not a model tool result or owned screen.
             f.afterAction = { f.main.nodes = appendScreenNodes(13) }
-            val out = f.core.call(PhoneToolCatalog.KEY, mapOf("key" to "back"))
+            val out = f.core.call(PhoneToolCatalog.KEY, mapOf("key" to "back", "screen" to "s1"))
             model.receive(out, ModelStep(PhoneToolCatalog.KEY))
             presentationEvidence("key_private_baseline", f, model, out)
             assertEquals(2, f.main.reads)
