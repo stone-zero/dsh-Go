@@ -95,6 +95,14 @@
                  (MainActivity.getMetaData reads the meta-data above whichever alias opened it.) -->
         </activity>
 
+        <!-- MAA Meow 原生游戏预览：助手用显式 Intent 切换，自身不显示界面。 -->
+        <activity
+            android:name=".meow.MeowPreviewActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- 桌面图标 (icons/LauncherIcons.kt): one launcher entry per icon, all opening MainActivity;
              exactly one is enabled. Each carries the long-press shortcuts (新对话, 语音输入;
              recent conversations are moved over by shortcuts/ShortcutsPlugin.rebind).
