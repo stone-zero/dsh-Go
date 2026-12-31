@@ -61,7 +61,7 @@ object MeowPreviewOverlay {
             setBackgroundColor(0xFF152331.toInt())
         }
         val bar = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        val title = TextView(context).apply {
+        val heading = TextView(context).apply {
             text = "MAA Meow 游戏窗口"
             setTextColor(Color.WHITE)
             textSize = 13f
@@ -76,7 +76,7 @@ object MeowPreviewOverlay {
             setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
             setOnClickListener { close() }
         }
-        bar.addView(title, LinearLayout.LayoutParams(0, header, 1f))
+        bar.addView(heading, LinearLayout.LayoutParams(0, header, 1f))
         bar.addView(closeButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, header))
         val view = ImageView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -99,7 +99,7 @@ object MeowPreviewOverlay {
         var downY = 0f
         var baseX = 0
         var baseY = 0
-        title.setOnTouchListener { _, event ->
+        heading.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
